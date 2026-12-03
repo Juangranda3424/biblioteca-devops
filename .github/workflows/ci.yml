@@ -30,7 +30,7 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Pruebas Vitest y cobertura de PersonaService
+      - name: Pruebas Jest y cobertura de PersonaService
         run: npm test -- --no-file-parallelism --coverage --coverage.include=src/persona/persona.service.ts
 
       - name: Compilar backend NestJS
