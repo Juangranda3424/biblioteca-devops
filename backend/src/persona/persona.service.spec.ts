@@ -70,8 +70,7 @@ describe('PersonaService', () => {
     // ASSERT
     expect(repository.create).toHaveBeenCalledWith(dto);
     expect(repository.save).toHaveBeenCalledWith(persona);
-    // Aserción incorrecta temporal (antes decía: expect(resultado).toEqual(persona);)
-    expect(resultado.nombres).toBe('NombreIncorrecto');
+    expect(resultado).toEqual(persona);
   });
 
   it('C02: propaga el error si el repositorio falla al guardar', async () => {
