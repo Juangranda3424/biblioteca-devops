@@ -82,3 +82,6 @@ jobs:
 
       - name: Ejecutar pruebas de integracion
         run: npm run test:integration
+
+      - name: Ejecutar pruebas de integracion de Rol
+        run: npx vitest run src/rol/rol.integration.spec.ts
