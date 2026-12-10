@@ -28,11 +28,11 @@ describe('RolService - Integración', () => {
       imports: [
         TypeOrmModule.forRoot({
           type: 'postgres',
-          host: '127.0.0.1',
-          port: 5435,
-          username: 'biblioteca_test',
+          host: process.env.DB_TEST_HOST ?? '127.0.0.1',
+          port: Number(process.env.DB_TEST_PORT ?? 5435),
+          username: process.env.DB_TEST_USER ?? 'biblioteca_test',
           password,
-          database: 'biblioteca_test_db',
+          database: process.env.DB_TEST_NAME ?? 'biblioteca_test_db',
           entities: [Rol],
           synchronize: true,
           retryAttempts: 1,
@@ -47,7 +47,8 @@ describe('RolService - Integración', () => {
   }, 30000);
 
   beforeEach(async () => {
-    await repo.clear();
+    // delete({}) evita problemas de FK que sí da TRUNCATE (repo.clear())
+    await repo.createQueryBuilder().delete().execute();
   });
 
   afterAll(async () => {
