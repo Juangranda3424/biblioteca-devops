@@ -12,20 +12,23 @@ permissions:
 
 jobs:
   validar-backend:
+    name: Pruebas unitarias y compilación
     runs-on: ubuntu-latest
+
     defaults:
       run:
         working-directory: backend
+
     steps:
-      - name: Descargar codigo del repositorio
+      - name: Descargar código del repositorio
         uses: actions/checkout@v6
 
       - name: Configurar Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: 'backend/package-lock.json'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
       - name: Instalar dependencias
         run: npm ci
@@ -45,40 +48,52 @@ jobs:
           if-no-files-found: warn
 
   integracion-postgresql:
+    name: Pruebas de integración PostgreSQL
     needs: validar-backend
     runs-on: ubuntu-latest
+
     defaults:
       run:
         working-directory: backend
+
+    # Credenciales exclusivas para la base de datos temporal de CI
     env:
-      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      DB_TEST_HOST: 127.0.0.1
+      DB_TEST_PORT: 5432
+      DB_TEST_USER: biblioteca_test
+      DB_TEST_PASSWORD: biblioteca_test_password
+      DB_TEST_NAME: biblioteca_test_db
+
     services:
       postgres:
         image: postgres:17
         env:
           POSTGRES_USER: biblioteca_test
-          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_PASSWORD: biblioteca_test_password
           POSTGRES_DB: biblioteca_test_db
+
         ports:
-          - 5435:5432
+          - 5432:5432
+
         options: >-
           --health-cmd "pg_isready -U biblioteca_test -d biblioteca_test_db"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
     steps:
-      - name: Descargar codigo del repositorio
+      - name: Descargar código del repositorio
         uses: actions/checkout@v6
 
       - name: Configurar Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: 'backend/package-lock.json'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Ejecutar pruebas de integracion
+      - name: Ejecutar pruebas de integración
         run: npm run test:integration

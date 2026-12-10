@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -6,39 +7,47 @@ import { Persona } from './entities/persona.entity.js';
 import { CreatePersonaDto } from './dto/create-persona.dto.js';
 
 describe('PersonaService - Pruebas de Integración (PostgreSQL)', () => {
+  let modulo: TestingModule;
   let service: PersonaService;
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    const password = process.env.DB_TEST_PASSWORD;
+
+    if (!password) {
+      throw new Error('Falta DB_TEST_PASSWORD');
+    }
+
+    modulo = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
           type: 'postgres',
-          host: '127.0.0.1',
-          port: 5435,
-          username: 'biblioteca_test',
-          password: process.env.DB_TEST_PASSWORD,
-          database: 'biblioteca_test_db',
+          host: process.env.DB_TEST_HOST ?? '127.0.0.1',
+          port: Number(process.env.DB_TEST_PORT ?? 5435),
+          username: process.env.DB_TEST_USER ?? 'biblioteca_test',
+          password,
+          database: process.env.DB_TEST_NAME ?? 'biblioteca_test_db',
           entities: [Persona],
           synchronize: true,
+          retryAttempts: 1,
         }),
         TypeOrmModule.forFeature([Persona]),
       ],
       providers: [PersonaService],
     }).compile();
 
-    service = module.get<PersonaService>(PersonaService);
-    dataSource = module.get<DataSource>(DataSource);
-  });
+    service = modulo.get<PersonaService>(PersonaService);
+    dataSource = modulo.get<DataSource>(DataSource);
+  }, 30000);
 
   afterAll(async () => {
-    if (dataSource && dataSource.isInitialized) {
-      await dataSource.destroy();
+    if (modulo) {
+      await modulo.close();
     }
   });
 
   beforeEach(async () => {
-    await dataSource.getRepository(Persona).clear();
+    await dataSource.getRepository(Persona).createQueryBuilder().delete().execute();
   });
 
   it('debe crear y consultar una persona directamente en PostgreSQL', async () => {
