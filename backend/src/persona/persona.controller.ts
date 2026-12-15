@@ -7,14 +7,10 @@ import {
   Param,
   Delete,
   ParseUUIDPipe,
-  UseGuards,
-  SetMetadata,
 } from '@nestjs/common';
 import { PersonaService } from './persona.service.js';
 import { CreatePersonaDto } from './dto/create-persona.dto.js';
 import { UpdatePersonaDto } from './dto/update-persona.dto.js';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
-import { RolesGuard } from '../auth/guards/roles.guard.js';
 
 @Controller('persona')
 export class PersonaController {
@@ -26,8 +22,6 @@ export class PersonaController {
   }
 
   @Get()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @SetMetadata('roles', ['ADMINISTRADOR'])
   findAll() {
     return this.personaService.findAll();
   }
