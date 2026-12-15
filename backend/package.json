@@ -22,7 +22,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "test:unit": "npm test -- --no-file-parallelism --exclude=**/*.integration.spec.ts",
     "test:integration": "npm test -- integration.spec.ts --no-file-parallelism",
-    "test:e2e:lab04": "jest --config test/jest-lab04.json --runInBand"
+    "test:e2e:lab04": "vitest run --config ./vitest.config.e2e.ts --no-file-parallelism"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
