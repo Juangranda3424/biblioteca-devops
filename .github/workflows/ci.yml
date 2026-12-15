@@ -173,3 +173,4 @@ jobs:
 
       - name: Pruebas HTTP de autenticacion y autorizacion
         run: npm run test:e2e:lab04
+        
