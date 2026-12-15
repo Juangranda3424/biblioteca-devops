@@ -25,6 +25,13 @@ async validate(payload: { sub: string; username: string }) {
     if (!usuario || !usuario.estado || !usuario.correo_verificado) {
       throw new UnauthorizedException('Usuario no autorizado o no encontrado');
     }
-    return usuario;
+    const roles: Array<{ nombre: string }> = await this.db.query(
+      `SELECT r.nombre
+       FROM usuario_rol ur
+       JOIN rol r ON r.id_rol = ur.id_rol
+       WHERE ur.id_usuario = $1 AND ur.estado = TRUE AND r.estado = TRUE`,
+      [usuario.id_usuario],
+    );
+    return { ...usuario, roles: roles.map(({ nombre }) => nombre) };
   }
 }
