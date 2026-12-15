@@ -115,6 +115,11 @@ jobs:
         working-directory: backend
 
     env:
+      POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5433
+      DB_USER: biblioteca
+      DB_NAME: biblioteca_test
       DB_TEST_HOST: 127.0.0.1
       DB_TEST_PORT: 5433
       DB_TEST_USER: biblioteca
@@ -168,4 +173,3 @@ jobs:
 
       - name: Pruebas HTTP de autenticacion y autorizacion
         run: npm run test:e2e:lab04
-        
