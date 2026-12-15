@@ -1,4 +1,4 @@
-name: CI - Backend Persona
+name: CI - Backend Persona y Auth
 
 on:
   push:
@@ -23,10 +23,10 @@ jobs:
       - name: Descargar código del repositorio
         uses: actions/checkout@v6
 
-      - name: Configurar Node.js 22
+      - name: Configurar Node.js 24
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -56,12 +56,11 @@ jobs:
       run:
         working-directory: backend
 
-    # Credenciales exclusivas para la base de datos temporal de CI
     env:
       DB_TEST_HOST: 127.0.0.1
       DB_TEST_PORT: 5432
       DB_TEST_USER: biblioteca_test
-      DB_TEST_PASSWORD: biblioteca_test_password
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
       DB_TEST_NAME: biblioteca_test_db
 
     services:
@@ -69,31 +68,103 @@ jobs:
         image: postgres:17
         env:
           POSTGRES_USER: biblioteca_test
-          POSTGRES_PASSWORD: biblioteca_test_password
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
           POSTGRES_DB: biblioteca_test_db
-
         ports:
           - 5432:5432
-
         options: >-
           --health-cmd "pg_isready -U biblioteca_test -d biblioteca_test_db"
           --health-interval 10s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 10
 
     steps:
       - name: Descargar código del repositorio
         uses: actions/checkout@v6
 
-      - name: Configurar Node.js 22
+      - name: Configurar Node.js 24
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Preparar esquema en base de pruebas
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+          export PGPASSWORD="$DB_TEST_PASSWORD"
+          sed -e '/^\\restrict /d' -e '/^\\unrestrict /d' ../database/01_schema.sql > /tmp/schema.sql
+          psql -h "$DB_TEST_HOST" -p "$DB_TEST_PORT" -U "$DB_TEST_USER" -d "$DB_TEST_NAME" -v ON_ERROR_STOP=1 -f /tmp/schema.sql
+
       - name: Ejecutar pruebas de integración
         run: npm run test:integration
+
+  integrar-auth:
+    name: Pruebas de autenticación y roles
+    needs: integracion-postgresql
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DB_TEST_HOST: 127.0.0.1
+      DB_TEST_PORT: 5433
+      DB_TEST_USER: biblioteca
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      DB_TEST_NAME: biblioteca_test
+      JWT_SECRET: ci_jwt_exclusivo_para_pruebas_2026
+      OTP_PEPPER: ci_otp_exclusivo_para_pruebas_2026
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: biblioteca
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_DB: biblioteca_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca -d biblioteca_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Preparar base de autenticacion
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+          export PGPASSWORD="$DB_TEST_PASSWORD"
+          sed -e '/^\\restrict /d' -e '/^\\unrestrict /d' ../database/01_schema.sql > /tmp/schema.sql
+          psql -h "$DB_TEST_HOST" -p "$DB_TEST_PORT" -U "$DB_TEST_USER" -d "$DB_TEST_NAME" -v ON_ERROR_STOP=1 -f /tmp/schema.sql
+          psql -h "$DB_TEST_HOST" -p "$DB_TEST_PORT" -U "$DB_TEST_USER" -d "$DB_TEST_NAME" -v ON_ERROR_STOP=1 -f ../database/02_auth.sql
+
+      - name: Pruebas unitarias OTP
+        run: npm test -- codigo.service.spec.ts --no-file-parallelism
+
+      - name: Pruebas HTTP de autenticacion y autorizacion
+        run: npm run test:e2e:lab04
